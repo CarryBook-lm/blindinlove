@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlindDate</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#e8456a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BlindDate">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--rose:#e8456a;--rose-pale:#fff0f4;--rose-mid:#ffd6e0;--pink-deep:#c0244a;--dark:#1a0a10;--muted:#a07080;}
+body{font-family:'Outfit',sans-serif;background:var(--rose-pale);color:var(--dark);min-height:100vh;}
+
+/* TOP BAR */
+.topbar{background:white;border-bottom:2px solid var(--rose-mid);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{font-family:'Playfair Display',serif;font-size:22px;color:var(--rose);font-style:italic;cursor:pointer;}
+.install-btn{background:var(--rose-pale);border:1px solid var(--rose-mid);color:var(--rose);padding:8px 16px;border-radius:100px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
+
+/* NAV TABS */
+.nav-tabs{background:white;border-bottom:2px solid var(--rose-mid);display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:58px;z-index:99;}
+.nav-tabs::-webkit-scrollbar{display:none;}
+.tab{flex:1;min-width:80px;padding:14px 8px;text-align:center;cursor:pointer;font-size:12px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap;}
+.tab.active{color:var(--rose);border-bottom-color:var(--rose);background:var(--rose-pale);}
+.tab-icon{font-size:18px;display:block;margin-bottom:2px;}
+
+/* PAGES */
+.page{display:none;padding:20px;max-width:680px;margin:0 auto;}
+.page.active{display:block;}
+
+/* COMMON */
+.page-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--dark);margin-bottom:4px;}
+.page-sub{font-size:12px;color:var(--muted);margin-bottom:20px;font-weight:300;}
+.btn-rose{background:var(--rose);color:white;border:none;padding:13px 20px;border-radius:100px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;width:100%;display:block;margin-top:10px;box-shadow:0 4px 16px rgba(232,69,106,0.3);}
+.btn-outline{background:white;color:var(--rose);border:2px solid var(--rose-mid);padding:12px 20px;border-radius:100px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;width:100%;display:block;margin-top:10px;}
+.card{background:white;border-radius:16px;border:1px solid var(--rose-mid);padding:18px;margin-bottom:14px;}
+.inp{width:100%;padding:13px 15px;border-radius:12px;border:1.5px solid var(--rose-mid);font-size:14px;color:var(--dark);outline:none;font-family:'Outfit',sans-serif;background:white;margin-bottom:12px;-webkit-appearance:none;}
+.inp:focus{border-color:var(--rose);}
+.lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:block;font-weight:600;}
+
+/* PROFILE */
+.ob-prog{height:4px;background:var(--rose-mid);border-radius:2px;margin-bottom:18px;}
+.ob-bar{height:100%;background:var(--rose);border-radius:2px;transition:width 0.4s;}
+.ob-step{font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px;}
+.ob-q{font-family:'Playfair Display',serif;font-size:20px;color:var(--dark);margin-bottom:4px;}
+.ob-hint{font-size:12px;color:var(--muted);margin-bottom:18px;font-weight:300;}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
+.tag{padding:8px 14px;border-radius:20px;border:1.5px solid var(--rose-mid);background:white;color:var(--muted);font-size:12px;cursor:pointer;font-family:'Outfit',sans-serif;-webkit-tap-highlight-color:transparent;}
+.tag.on{border-color:var(--rose);background:var(--rose-pale);color:var(--rose);font-weight:500;}
+.photo-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.photo-opt{background:var(--rose-pale);border:2px solid var(--rose-mid);border-radius:14px;padding:20px 12px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.photo-opt:active{background:var(--rose-mid);}
+.pv-avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#ffd6e0,#f9a8c0);margin:0 auto 12px;border:3px solid white;box-shadow:0 4px 16px rgba(232,69,106,0.2);}
+.pv-avatar.blurred{filter:blur(8px);}
+.pv-name{font-family:'Playfair Display',serif;font-size:20px;text-align:center;color:var(--dark);}
+.pv-city{font-size:12px;color:var(--muted);text-align:center;margin-top:3px;margin-bottom:16px;}
+.field{padding:12px 0;border-bottom:1px solid #fce8f0;}
+.field:last-child{border:none;}
+.field-lbl{font-size:10px;color:var(--rose);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;}
+.field-val{font-size:14px;color:var(--muted);font-style:italic;line-height:1.5;font-weight:300;}
+.lock-box{background:var(--rose-pale);border-radius:12px;padding:14px;text-align:center;margin:14px 0;}
+
+/* DISCOVER */
+.profile-card{background:white;border-radius:16px;border:1.5px solid var(--rose-mid);margin-bottom:14px;overflow:hidden;transition:border-color 0.2s;}
+.profile-card.open{border-color:var(--rose);}
+.pc-header{display:flex;gap:14px;align-items:center;padding:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;}
+.pc-header:active{background:var(--rose-pale);}
+.pc-blur{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#ffd6e0,#f9a8c0);filter:blur(5px);flex-shrink:0;border:2px solid white;}
+.pc-body{display:none;padding:0 16px 16px;}
+.profile-card.open .pc-body{display:block;}
+.pc-bio{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px;font-weight:300;}
+.pc-seek{background:var(--rose-pale);border-left:3px solid var(--rose-mid);padding:10px 12px;border-radius:6px;margin-bottom:12px;}
+.pc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+.pc-tag{padding:3px 10px;border-radius:12px;border:1px solid var(--rose-mid);font-size:11px;color:var(--muted);}
+.write-btn{display:block;width:100%;background:var(--rose);color:white;border:none;padding:14px;border-radius:100px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;text-align:center;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 16px rgba(232,69,106,0.3);}
+.write-btn:active{background:var(--pink-deep);}
+
+/* CHAT */
+.chat-container{background:white;border-radius:16px;border:1px solid var(--rose-mid);overflow:hidden;}
+.chat-header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--rose-mid);background:var(--rose-pale);}
+.back-btn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);padding:0;line-height:1;-webkit-tap-highlight-color:transparent;}
+.chat-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#ffd6e0,#f9a8c0);filter:blur(4px);flex-shrink:0;}
+.chat-lock-bar{background:#fff0f4;padding:8px 14px;font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--rose-mid);}
+.messages-area{min-height:300px;max-height:50vh;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;}
+.msg{max-width:75%;padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.5;font-weight:300;word-break:break-word;}
+.msg.them{background:#f5f0f2;color:var(--dark);align-self:flex-start;border-radius:16px 16px 16px 4px;}
+.msg.me{background:linear-gradient(135deg,var(--rose),var(--pink-deep));color:white;align-self:flex-end;border-radius:16px 16px 4px 16px;}
+.msg-time{font-size:9px;opacity:0.5;display:block;margin-top:3px;text-align:right;}
+.blocked-bar{background:#ffe0ec;border:1px solid rgba(232,69,106,0.3);border-radius:8px;padding:8px 12px;margin:0 14px 8px;font-size:11px;color:var(--rose);display:none;}
+.media-row{display:flex;gap:8px;padding:8px 14px;border-top:1px solid var(--rose-mid);}
+.media-btn{display:flex;align-items:center;gap:4px;padding:6px 12px;border-radius:16px;background:var(--rose-pale);border:1px solid var(--rose-mid);color:var(--muted);font-size:11px;cursor:pointer;font-family:'Outfit',sans-serif;-webkit-tap-highlight-color:transparent;}
+.chat-input-area{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--rose-mid);}
+.chat-inp{flex:1;padding:11px 14px;border:1.5px solid var(--rose-mid);border-radius:24px;font-size:14px;outline:none;font-family:'Outfit',sans-serif;-webkit-appearance:none;}
+.chat-inp:focus{border-color:var(--rose);}
+.send-btn{width:42px;height:42px;border-radius:50%;background:var(--rose);border:none;color:white;font-size:18px;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
+
+/* CONVS */
+.conv-item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #fce8f0;cursor:pointer;align-items:center;-webkit-tap-highlight-color:transparent;}
+.conv-item:active{background:var(--rose-pale);}
+.conv-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#ffd6e0,#f9a8c0);filter:blur(4px);flex-shrink:0;}
+
+/* DEFIS */
+.defi-card{display:flex;gap:14px;align-items:center;background:white;border-radius:14px;border:1px solid var(--rose-mid);padding:16px;margin-bottom:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.defi-card:active{background:var(--rose-pale);}
+.defi-badge{background:var(--rose-pale);color:var(--rose);padding:3px 10px;border-radius:10px;font-size:10px;font-weight:600;white-space:nowrap;flex-shrink:0;}
+
+/* JOURNAL */
+.journal-entry{background:white;border-radius:14px;border:1px solid var(--rose-mid);padding:16px;margin-bottom:12px;}
+
+/* REVEAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999;display:none;align-items:center;justify-content:center;padding:20px;}
+.overlay.on{display:flex;}
+.reveal-box{background:white;border-radius:22px;padding:32px 24px;text-align:center;max-width:320px;width:100%;}
+
+/* MOBILE */
+@media(max-width:480px){
+  .page{padding:16px;}
+  .messages-area{max-height:45vh;}
+  .photo-choice{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">BlindDate</div>
+  <button class="install-btn" id="installBtn">&#128247; Installer</button>
+</div>
+
+<div class="nav-tabs">
+  <div class="tab active" data-page="profile"><span class="tab-icon">&#128100;</span>Profil</div>
+  <div class="tab" data-page="discover"><span class="tab-icon">&#128149;</span>Découvrir</div>
+  <div class="tab" data-page="messages"><span class="tab-icon">&#128172;</span>Messages</div>
+  <div class="tab" data-page="defis"><span class="tab-icon">&#127919;</span>Défis</div>
+  <div class="tab" data-page="journal"><span class="tab-icon">&#128214;</span>Journal</div>
+</div>
+
+<!-- PROFIL -->
+<div class="page active" id="page-profile">
+  <div id="profileContent"></div>
+</div>
+
+<!-- DÉCOUVRIR -->
+<div class="page" id="page-discover">
+  <div class="page-title">Découvrir</div>
+  <div class="page-sub">Connecté par les âmes, pas les visages</div>
+  <div id="discoverList"></div>
+</div>
+
+<!-- MESSAGES -->
+<div class="page" id="page-messages">
+  <div id="convListView">
+    <div class="page-title">Messages</div>
+    <div class="page-sub">Vos conversations</div>
+    <div id="convList"></div>
+  </div>
+  <div id="chatView" style="display:none">
+    <div class="chat-container">
+      <div class="chat-header">
+        <button class="back-btn" id="backFromChat">&#8592;</button>
+        <div class="chat-av" id="chatAv"></div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500;color:var(--dark)" id="chatName">-</div>
+          <div style="font-size:11px;color:var(--muted)" id="chatCity"></div>
+        </div>
+        <div id="callIcon" style="font-size:16px;opacity:0.4;cursor:pointer">&#128222;</div>
+      </div>
+      <div class="chat-lock-bar" id="chatLockBar">&#128274; Photos et appels disponibles après la déclaration mutuelle</div>
+      <div class="messages-area" id="messagesArea"></div>
+      <div class="blocked-bar" id="blockedBar">&#128274; Numéros, emails et photos bloqués avant la déclaration.</div>
+      <div class="media-row">
+        <button class="media-btn" id="photoBtn">&#128247; Photo &#128274;</button>
+        <button class="media-btn" id="vocalBtn">&#127908; Vocal &#128274;</button>
+      </div>
+      <div class="chat-input-area">
+        <input class="chat-inp" id="chatInput" placeholder="Écrivez... (je suis amoureux/se de toi)">
+        <button class="send-btn" id="sendBtn">&#8593;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DÉFIS -->
+<div class="page" id="page-defis">
+  <div id="defiHome">
+    <div class="page-title">Défis</div>
+    <div class="page-sub">Apprenez à vous connaître</div>
+    <div class="defi-card" id="defi-truth"><div style="font-size:30px;margin-right:4px">&#127919;</div><div style="flex:1"><div style="font-size:14px;font-weight:600;color:var(--dark);margin-bottom:3px">Truth Blind</div><div style="font-size:11px;color:var(--muted);font-weight:300">36 questions progressives pour se découvrir vraiment.</div></div><div class="defi-badge">Populaire</div></div>
+    <div class="defi-card" id="defi-36q"><div style="font-size:30px;margin-right:4px">&#127183;</div><div style="flex:1"><div style="font-size:14px;font-weight:600;color:var(--dark);margin-bottom:3px">36 Questions</div><div style="font-size:11px;color:var(--muted);font-weight:300">La méthode scientifique qui fait tomber amoureux.</div></div><div class="defi-badge">Science</div></div>
+    <div class="defi-card" id="defi-nuit"><div style="font-size:30px;margin-right:4px">&#127769;</div><div style="flex:1"><div style="font-size:14px;font-weight:600;color:var(--dark);margin-bottom:3px">Nuit Imaginaire</div><div style="font-size:11px;color:var(--muted);font-weight:300">Décrivez votre soirée parfaite ensemble.</div></div><div class="defi-badge">Créatif</div></div>
+  </div>
+  <div id="defiGameView" style="display:none">
+    <button class="btn-outline" id="backFromDefi" style="margin-bottom:16px">&#8592; Retour aux défis</button>
+    <div id="defiGameContent"></div>
+  </div>
+</div>
+
+<!-- JOURNAL -->
+<div class="page" id="page-journal">
+  <div class="page-title">Journal Commun</div>
+  <div class="page-sub">Votre histoire s'écrit ici</div>
+  <div id="journalList"></div>
+  <textarea class="inp" id="journalInput" rows="3" style="resize:none" placeholder="Écrivez votre pensée du jour..."></textarea>
+  <button class="btn-rose" id="addJournalBtn">Ajouter &#128214;</button>
+</div>
+
+<!-- REVEAL OVERLAY -->
+<div class="overlay" id="revealOverlay">
+  <div class="reveal-box">
+    <div style="font-size:44px;margin-bottom:14px">&#10024;</div>
+    <div style="font-family:'Playfair Display',serif;font-size:22px;color:var(--dark);margin-bottom:8px;font-style:italic">Vous êtes amoureux.</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:22px;font-weight:300;line-height:1.6">Photos, appels et contacts sont maintenant débloqués.</div>
+    <button class="btn-rose" id="revealBtn">Révéler nos photos &#128155;</button>
+    <button class="btn-outline" id="notYetBtn">Pas encore</button>
+  </div>
+</div>
+
+<script>
+// ── SUPABASE ──────────────────────────────────────────────
+var supa = supabase.createClient(
+  'https://uzfxrcbhuwggtgjcjoee.supabase.co',
+  'sb_publishable_lyjfqak-JXxWElwObGYgbQ_fjsel3xp'
+);
+
+function getDeviceId() {
+  var id = localStorage.getItem('bd_did');
+  if (!id) { id = 'u' + Date.now() + '_' + Math.random().toString(36).substr(2, 6); localStorage.setItem('bd_did', id); }
+  return id;
+}
+
+// ── STATE ─────────────────────────────────────────────────
+var profile = { prenom:'', age:'', city:'', gender:'', bio:'', seeking:'', tags:[], photo:false, photoData:'', verified:false };
+var allProfiles = [];
+var chatProfile = null;
+var chatMessages = [];
+var revealed = false;
+var journals = [{ author:'Vous', text:'Bienvenue sur BlindDate ! Votre histoire commence ici.', date:'Aujourd\'hui' }];
+var currentDefi = null;
+var defiStep = 0;
+var defiAnswers = [];
+
+// ── NAVIGATION ────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    var pageName = tab.getAttribute('data-page');
+    // Deactivate all
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+    // Activate selected
+    tab.classList.add('active');
+    document.getElementById('page-' + pageName).classList.add('active');
+    // Init page
+    if (pageName === 'profile') renderProfile();
+    if (pageName === 'discover') renderDiscover();
+    if (pageName === 'messages') renderConvList();
+    if (pageName === 'journal') renderJournal();
+  });
+});
+
+function goToPage(name) {
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  var tab = document.querySelector('[data-page="' + name + '"]');
+  if (tab) tab.classList.add('active');
+  var page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+}
+
+// ── PROFILE ───────────────────────────────────────────────
+function loadProfile() { try { var s = localStorage.getItem('bd_p'); if (s) profile = JSON.parse(s); } catch(e) {} }
+function saveProfile() {
+  try { localStorage.setItem('bd_p', JSON.stringify(profile)); } catch(e) {}
+  if (profile.prenom) {
+    supa.from('profiles').upsert({
+      device_id: getDeviceId(), prenom: profile.prenom, age: profile.age, city: profile.city,
+      bio: profile.bio, seeking: profile.seeking, tags: JSON.stringify(profile.tags || []),
+      verified: profile.verified ? 1 : 0, gender: profile.gender, updated_at: new Date().toISOString()
+    }, { onConflict: 'device_id' });
+  }
+}
+
+function renderProfile() {
+  loadProfile();
+  if (profile.prenom) showMyProfile();
+  else showOnboarding(1);
+}
+
+function showOnboarding(step) {
+  var el = document.getElementById('profileContent');
+  var pct = (step / 4 * 100) + '%';
+  var titles = ['', 'Qui êtes-vous ?', 'Présentez-vous', 'Vos passions', 'Votre photo'];
+  var hints = ['', 'Ces infos seront visibles', 'Votre âme en quelques mots', 'Ce qui vous fait vibrer', 'Voilée jusqu\'à la déclaration'];
+  var html = '<div class="ob-step">' + step + ' / 4</div>'
+    + '<div class="ob-prog"><div class="ob-bar" style="width:' + pct + '"></div></div>'
+    + '<div class="ob-q">' + titles[step] + '</div>'
+    + '<div class="ob-hint">' + hints[step] + '</div>';
+
+  if (step === 1) {
+    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+      + '<div><label class="lbl">Prénom</label><input class="inp" id="f1" placeholder="Votre prénom" value="' + (profile.prenom||'') + '"></div>'
+      + '<div><label class="lbl">Âge</label><input class="inp" id="f2" type="number" placeholder="27" value="' + (profile.age||'') + '"></div>'
+      + '</div>'
+      + '<label class="lbl">Ville</label><input class="inp" id="f3" placeholder="Paris, Yaoundé..." value="' + (profile.city||'') + '">'
+      + '<label class="lbl">Vous êtes</label>'
+      + '<select class="inp" id="f4"><option value="">Sélectionnez</option>'
+      + '<option' + (profile.gender==='Une femme'?' selected':'') + '>Une femme</option>'
+      + '<option' + (profile.gender==='Un homme'?' selected':'') + '>Un homme</option>'
+      + '<option' + (profile.gender==='Non-binaire'?' selected':'') + '>Non-binaire</option>'
+      + '</select>';
+  } else if (step === 2) {
+    html += '<label class="lbl">À propos de vous</label>'
+      + '<textarea class="inp" id="f5" rows="4" style="resize:none" placeholder="Parlez de vous avec sincérité...">' + (profile.bio||'') + '</textarea>'
+      + '<label class="lbl">Ce que vous cherchez</label>'
+      + '<textarea class="inp" id="f6" rows="3" style="resize:none" placeholder="La personne idéale...">' + (profile.seeking||'') + '</textarea>';
+  } else if (step === 3) {
+    var TAGS = ['Musique','Livres','Voyages','Sport','Art','Cuisine','Cinéma','Nature','Tech','Danse','Yoga','Mode'];
+    html += '<p style="font-size:12px;color:var(--muted);margin-bottom:13px">Sélectionnez jusqu\'à 5 passions</p><div class="tags" id="tagsContainer">';
+    for (var i = 0; i < TAGS.length; i++) {
+      var on = (profile.tags||[]).indexOf(TAGS[i]) >= 0;
+      html += '<div class="tag' + (on?' on':'') + '" data-tag="' + TAGS[i] + '">' + TAGS[i] + '</div>';
+    }
+    html += '</div>';
+  } else if (step === 4) {
+    html += '<div style="margin-bottom:14px">' + (profile.photo ? '<div style="background:#e8f5e9;border-radius:12px;padding:12px;text-align:center;margin-bottom:12px"><div style="font-size:20px">&#10003;</div><div style="font-size:13px;color:#2e7d32;font-weight:600">Photo ajoutée !</div></div>' : '') + '</div>'
+      + '<div class="photo-choice">'
+      + '<div class="photo-opt" id="cameraOpt"><div style="font-size:32px;margin-bottom:8px">&#128247;</div><div style="font-size:13px;font-weight:600;color:var(--dark);margin-bottom:4px">Photo instantanée</div><div style="font-size:10px;color:var(--rose);font-weight:600">✓ Badge Vérifié</div></div>'
+      + '<div class="photo-opt" id="galleryOpt"><div style="font-size:32px;margin-bottom:8px">&#128444;</div><div style="font-size:13px;font-weight:600;color:var(--dark);margin-bottom:4px">Depuis la galerie</div><div style="font-size:10px;color:var(--muted)">Sans badge</div></div>'
+      + '</div>'
+      + '<div style="background:var(--rose-pale);border-radius:11px;padding:11px;font-size:11px;color:var(--muted);line-height:1.5">&#128274; Votre photo reste voilée jusqu\'à la déclaration mutuelle.</div>'
+      + '<input type="file" id="cameraInput" accept="image/*" capture="user" style="display:none">'
+      + '<input type="file" id="galleryInput" accept="image/*" style="display:none">';
+  }
+
+  // Navigation
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px">'
+    + (step > 1 ? '<button class="btn-outline" id="backBtn" style="margin:0">&#8592; Retour</button>' : '<span></span>')
+    + '<button class="btn-rose" id="nextBtn" style="margin:0;width:auto;padding:13px 28px">' + (step === 4 ? 'Créer mon profil &#128155;' : 'Continuer &#8594;') + '</button>'
+    + '</div>';
+
+  el.innerHTML = html;
+
+  // Attach events
+  if (step === 3) {
+    document.getElementById('tagsContainer').addEventListener('click', function(e) {
+      var tag = e.target.closest('[data-tag]');
+      if (!tag) return;
+      var t = tag.getAttribute('data-tag');
+      var idx = (profile.tags||[]).indexOf(t);
+      if (idx >= 0) { profile.tags.splice(idx, 1); tag.classList.remove('on'); }
+      else if ((profile.tags||[]).length < 5) { profile.tags.push(t); tag.classList.add('on'); }
+    });
+  }
+
+  if (step === 4) {
+    var cameraInput = document.getElementById('cameraInput');
+    var galleryInput = document.getElementById('galleryInput');
+    document.getElementById('cameraOpt').addEventListener('click', function() { cameraInput.click(); });
+    document.getElementById('galleryOpt').addEventListener('click', function() { galleryInput.click(); });
+    cameraInput.addEventListener('change', function() {
+      if (this.files && this.files[0]) {
+        var r = new FileReader();
+        r.onload = function(e) { profile.photo = true; profile.photoData = e.target.result; profile.verified = true; saveProfile(); showOnboarding(4); };
+        r.readAsDataURL(this.files[0]);
+      }
+    });
+    galleryInput.addEventListener('change', function() {
+      if (this.files && this.files[0]) {
+        var r = new FileReader();
+        r.onload = function(e) { profile.photo = true; profile.photoData = e.target.result; profile.verified = false; saveProfile(); showOnboarding(4); };
+        r.readAsDataURL(this.files[0]);
+      }
+    });
+  }
+
+  if (step > 1) {
+    document.getElementById('backBtn').addEventListener('click', function() { collectStep(step); showOnboarding(step - 1); });
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', function() {
+    collectStep(step);
+    if (step < 4) { showOnboarding(step + 1); }
+    else { saveProfile(); showMyProfile(); setTimeout(function() { goToPage('discover'); renderDiscover(); }, 1500); }
+  });
+}
+
+function collectStep(step) {
+  if (step === 1) {
+    if (document.getElementById('f1')) profile.prenom = document.getElementById('f1').value;
+    if (document.getElementById('f2')) profile.age = document.getElementById('f2').value;
+    if (document.getElementById('f3')) profile.city = document.getElementById('f3').value;
+    if (document.getElementById('f4')) profile.gender = document.getElementById('f4').value;
+  } else if (step === 2) {
+    if (document.getElementById('f5')) profile.bio = document.getElementById('f5').value;
+    if (document.getElementById('f6')) profile.seeking = document.getElementById('f6').value;
+  }
+  saveProfile();
+}
+
+function showMyProfile() {
+  var el = document.getElementById('profileContent');
+  var thtml = (profile.tags||[]).map(function(t) { return '<span class="pc-tag">' + t + '</span>'; }).join(' ');
+  var avatarStyle = profile.photoData ? 'background:url(' + profile.photoData + ') center/cover;filter:none;' : '';
+  el.innerHTML = '<div class="card">'
+    + '<div class="pv-avatar' + (profile.photoData?'':' blurred') + '" style="' + avatarStyle + '"></div>'
+    + '<div class="pv-name">' + (profile.prenom||'Votre nom') + (profile.age ? ', ' + profile.age : '')
+    + (profile.verified ? ' <span style="background:#e8f5e9;color:#2e7d32;font-size:11px;padding:2px 8px;border-radius:8px;font-weight:600">&#10003; Vérifié</span>' : '') + '</div>'
+    + '<div class="pv-city">&#128205; ' + (profile.city||'Votre ville') + '</div>'
+    + '<div class="field"><div class="field-lbl">À propos</div><div class="field-val">"' + (profile.bio||'Non renseigné') + '"</div></div>'
+    + '<div class="field"><div class="field-lbl">Vous recherchez</div><div class="field-val">"' + (profile.seeking||'Non renseigné') + '"</div></div>'
+    + (thtml ? '<div class="field"><div class="field-lbl">Passions</div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">' + thtml + '</div></div>' : '')
+    + '<div class="lock-box"><div style="font-size:11px;color:var(--rose);font-weight:600;margin-bottom:2px">&#128274; PHOTO VOILÉE</div><div style="font-size:11px;color:var(--muted)">Visible après déclaration mutuelle</div></div>'
+    + '</div>'
+    + '<button class="btn-outline" id="editProfileBtn">&#9998; Modifier mon profil</button>'
+    + '<button class="btn-rose" id="goDiscoverBtn">&#128149; Voir les profils</button>';
+
+  document.getElementById('editProfileBtn').addEventListener('click', function() { showOnboarding(1); });
+  document.getElementById('goDiscoverBtn').addEventListener('click', function() { goToPage('discover'); renderDiscover(); });
+}
+
+// ── DISCOVER ──────────────────────────────────────────────
+function renderDiscover() {
+  var el = document.getElementById('discoverList');
+  el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:28px;margin-bottom:8px">&#128149;</div><div>Chargement...</div></div>';
+  supa.from('profiles').select('*').neq('device_id', getDeviceId()).limit(20).then(function(r) {
+    var list = [];
+    if (r.data) {
+      list = r.data.filter(function(d) { return d.prenom; }).map(function(d) {
+        var tags = [];
+        try { tags = JSON.parse(d.tags || '[]'); } catch(e) {}
+        return { id: d.device_id, name: d.prenom, age: d.age||'', city: d.city||'', bio: d.bio||'', seeking: d.seeking||'', tags: tags, verified: d.verified===1||d.verified===true, match: Math.floor(65 + Math.random()*30) };
+      });
+    }
+    allProfiles = list.length > 0 ? list : getFakeProfiles();
+    buildDiscoverList();
+  }).catch(function() {
+    allProfiles = getFakeProfiles();
+    buildDiscoverList();
+  });
+}
+
+function getFakeProfiles() {
+  return [
+    { id:'fake1', name:'Chloé M.', age:'27', city:'Paris', bio:"Amoureuse des livres et du jazz. Sincère et profonde.", seeking:"Un homme sincère et curieux.", tags:['Livres','Jazz'], verified:false, match:94 },
+    { id:'fake2', name:'Amara T.', age:'31', city:'Lyon', bio:"Médecin rêveuse. Musées et gens authentiques.", seeking:"Quelqu'un d'attentionné.", tags:['Art','Cinéma'], verified:true, match:88 }
+  ];
+}
+
+function buildDiscoverList() {
+  var el = document.getElementById('discoverList');
+  el.innerHTML = '';
+  if (allProfiles.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:32px;margin-bottom:10px">&#128100;</div><div>Aucun profil pour l\'instant.<br>Invitez des amis à rejoindre BlindDate !</div></div>';
+    return;
+  }
+  for (var i = 0; i < allProfiles.length; i++) {
+    (function(p, idx) {
+      var card = document.createElement('div');
+      card.className = 'profile-card';
+
+      // Header
+      var header = document.createElement('div');
+      header.className = 'pc-header';
+      header.innerHTML = '<div class="pc-blur"></div>'
+        + '<div style="flex:1">'
+        + '<div style="font-size:14px;font-weight:500;color:var(--dark)">' + p.name + (p.age ? ', ' + p.age : '') + (p.verified ? ' <span style="background:#e8f5e9;color:#2e7d32;font-size:9px;padding:1px 6px;border-radius:8px;font-weight:600">&#10003;</span>' : '') + '</div>'
+        + '<div style="font-size:11px;color:var(--muted);margin:2px 0">&#128205; ' + p.city + '</div>'
+        + '<div style="font-size:11px;color:var(--rose);font-weight:600">&#10022; ' + p.match + '% affinité</div>'
+        + '</div>'
+        + '<div style="font-size:18px;color:var(--muted)">&#8964;</div>';
+
+      // Body
+      var body = document.createElement('div');
+      body.className = 'pc-body';
+      var tgs = (p.tags||[]).map(function(t) { return '<span class="pc-tag">' + t + '</span>'; }).join('');
+      body.innerHTML = '<div class="pc-bio">' + p.bio + '</div>'
+        + '<div class="pc-seek"><div style="font-size:9px;color:var(--rose);font-weight:600;text-transform:uppercase;margin-bottom:3px">Recherche</div><div style="font-size:12px;color:var(--muted);font-style:italic">"' + p.seeking + '"</div></div>'
+        + '<div class="pc-tags">' + tgs + '</div>';
+
+      // Write button - SEPARATE from body, added with addEventListener
+      var writeBtn = document.createElement('button');
+      writeBtn.className = 'write-btn';
+      writeBtn.innerHTML = '&#128172; Lui écrire';
+      writeBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        e.preventDefault();
+        openChat(p);
+      });
+      body.appendChild(writeBtn);
+
+      // Toggle on header click
+      header.addEventListener('click', function() {
+        card.classList.toggle('open');
+      });
+
+      card.appendChild(header);
+      card.appendChild(body);
+      el.appendChild(card);
+    })(allProfiles[i], i);
+  }
+}
+
+// ── CHAT ──────────────────────────────────────────────────
+function openChat(p) {
+  chatProfile = p;
+  chatMessages = [];
+  revealed = false;
+
+  goToPage('messages');
+  document.getElementById('convListView').style.display = 'none';
+  document.getElementById('chatView').style.display = 'block';
+
+  document.getElementById('chatName').textContent = p.name + (p.age ? ', ' + p.age : '');
+  document.getElementById('chatCity').textContent = p.city ? '&#128205; ' + p.city : '';
+  document.getElementById('chatLockBar').style.display = 'flex';
+  document.getElementById('callIcon').style.opacity = '0.4';
+  document.getElementById('photoBtn').style.opacity = '0.5';
+  document.getElementById('vocalBtn').style.opacity = '0.5';
+  document.getElementById('messagesArea').innerHTML = '';
+  document.getElementById('chatInput').value = '';
+
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('backFromChat').addEventListener('click', function() {
+  document.getElementById('chatView').style.display = 'none';
+  document.getElementById('convListView').style.display = 'block';
+});
+
+document.getElementById('sendBtn').addEventListener('click', sendMessage);
+document.getElementById('chatInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') sendMessage(); });
+
+document.getElementById('photoBtn').addEventListener('click', function() { if (!revealed) showBlocked(); });
+document.getElementById('vocalBtn').addEventListener('click', function() { if (!revealed) showBlocked(); });
+document.getElementById('callIcon').addEventListener('click', function() { if (!revealed) showBlocked(); });
+
+function showBlocked() {
+  var b = document.getElementById('blockedBar');
+  b.style.display = 'block';
+  setTimeout(function() { b.style.display = 'none'; }, 3000);
+}
+
+function sendMessage() {
+  var inp = document.getElementById('chatInput');
+  var txt = inp.value.trim();
+  if (!txt) return;
+
+  if (!revealed && (/(\+?[\d][\d\s\-\.]{6,14}\d)/.test(txt) || /\S+@\S+\.\S+/.test(txt))) {
+    inp.value = '';
+    showBlocked();
+    return;
+  }
+
+  var time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  chatMessages.push({ from: 'me', text: txt, time: time });
+  inp.value = '';
+  renderMessages();
+
+  if (/je\s+suis\s+amoureux|je\s+suis\s+amoureuse/i.test(txt) && !revealed) {
+    setTimeout(function() {
+      chatMessages.push({ from: 'them', text: 'Moi aussi... je suis amoureuse de toi. &#128155;', time: time });
+      renderMessages();
+      setTimeout(function() { document.getElementById('revealOverlay').classList.add('on'); }, 800);
+    }, 2000);
+  }
+
+  // Send to Supabase
+  if (chatProfile && chatProfile.id && !chatProfile.id.startsWith('fake')) {
+    supa.from('messages').insert({ from_id: getDeviceId(), to_id: chatProfile.id, text: txt, created_at: new Date().toISOString() });
+  }
+}
+
+function renderMessages() {
+  var el = document.getElementById('messagesArea');
+  el.innerHTML = chatMessages.map(function(m) {
+    return '<div class="msg ' + m.from + '">' + m.text + '<span class="msg-time">' + m.time + '</span></div>';
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+document.getElementById('revealBtn').addEventListener('click', function() {
+  revealed = true;
+  document.getElementById('revealOverlay').classList.remove('on');
+  document.getElementById('chatLockBar').style.display = 'none';
+  document.getElementById('callIcon').style.opacity = '1';
+  document.getElementById('photoBtn').style.opacity = '1';
+  document.getElementById('vocalBtn').style.opacity = '1';
+});
+document.getElementById('notYetBtn').addEventListener('click', function() { document.getElementById('revealOverlay').classList.remove('on'); });
+
+function renderConvList() {
+  var el = document.getElementById('convList');
+  el.innerHTML = allProfiles.slice(0, 3).map(function(p) {
+    return '<div class="conv-item" data-id="' + p.id + '">'
+      + '<div class="conv-av"></div>'
+      + '<div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--dark)">' + p.name + '</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Appuyez pour écrire</div></div>'
+      + '<div style="font-size:11px;color:var(--rose);font-weight:600">' + p.match + '%</div></div>';
+  }).join('');
+  el.querySelectorAll('.conv-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      var id = item.getAttribute('data-id');
+      var p = allProfiles.find(function(x) { return x.id === id; });
+      if (p) openChat(p);
+    });
+  });
+}
+
+// ── DÉFIS ─────────────────────────────────────────────────
+var DEFIS_DATA = {
+  truth: { title: 'Truth Blind', questions: ["Quel est ton plus grand rêve dans la vie ?","Qu'est-ce qui te fait vraiment peur ?","Quelle est la chose dont tu es le plus fier/fière ?","Comment exprimes-tu ton amour naturellement ?","Quel est ton plus grand défaut selon toi ?","Qu'est-ce qui te fait sourire même dans les mauvais moments ?","Quelle est la valeur la plus importante dans une relation ?","Si tu pouvais changer une chose dans ta vie, ce serait quoi ?"] },
+  '36q': { title: '36 Questions', questions: ["Si tu pouvais inviter quelqu'un à dîner, qui serait-ce ?","Aimerais-tu être célèbre ? Dans quel domaine ?","Avant de passer un appel, prépares-tu ce que tu vas dire ?","C'est quoi pour toi une journée parfaite ?","Quand as-tu chanté pour la dernière fois ?","Si tu pouvais vivre jusqu'à 90 ans, préfères-tu l'esprit ou le corps de tes 30 ans ?","As-tu un pressentiment sur ta mort ?","Cite 3 choses que tu penses avoir en commun avec moi."] },
+  nuit: { title: 'Nuit Imaginaire', questions: ["Décris la ville idéale pour notre première soirée.","Quel type de restaurant imagines-tu pour notre premier dîner ?","De quoi parlerions-nous des heures sans voir le temps passer ?","Quelle musique jouerait en fond ?","Comment imagines-tu la fin de cette nuit parfaite ?","Quelle surprise préparerais-tu pour moi ?","Quel vêtement porterais-tu pour cette soirée ?","Qu'est-ce qui ferait que cette nuit resterait gravée dans ta mémoire ?"] }
+};
+
+['defi-truth','defi-36q','defi-nuit'].forEach(function(id) {
+  document.getElementById(id).addEventListener('click', function() {
+    var key = id.replace('defi-', '');
+    currentDefi = DEFIS_DATA[key];
+    defiStep = 0; defiAnswers = [];
+    document.getElementById('defiHome').style.display = 'none';
+    document.getElementById('defiGameView').style.display = 'block';
+    renderDefiStep();
+  });
+});
+
+document.getElementById('backFromDefi').addEventListener('click', function() {
+  document.getElementById('defiHome').style.display = 'block';
+  document.getElementById('defiGameView').style.display = 'none';
+});
+
+function renderDefiStep() {
+  var el = document.getElementById('defiGameContent');
+  if (defiStep >= currentDefi.questions.length) {
+    el.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:44px;margin-bottom:14px">&#10024;</div><div style="font-family:Playfair Display,serif;font-size:20px;color:var(--dark);margin-bottom:8px">Défi complété !</div><div style="font-size:13px;color:var(--muted);font-weight:300;line-height:1.6">Partagez vos réponses avec votre match pour mieux vous connaître.</div></div>';
+    return;
+  }
+  var q = currentDefi.questions[defiStep];
+  var pct = ((defiStep + 1) / currentDefi.questions.length * 100) + '%';
+  el.innerHTML = '<div class="card">'
+    + '<div class="ob-step">' + (defiStep+1) + ' / ' + currentDefi.questions.length + '</div>'
+    + '<div class="ob-prog"><div class="ob-bar" style="width:' + pct + '"></div></div>'
+    + '<div class="ob-q" style="font-style:italic">"' + q + '"</div>'
+    + '<div class="ob-hint">Répondez sincèrement</div>'
+    + '<textarea class="inp" id="defiAns" rows="4" style="resize:none" placeholder="Votre réponse...">' + (defiAnswers[defiStep]||'') + '</textarea>'
+    + '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:8px">'
+    + (defiStep > 0 ? '<button class="btn-outline" id="defiBtnBack" style="margin:0">&#8592;</button>' : '<span></span>')
+    + '<button class="btn-rose" id="defiBtnNext" style="margin:0;width:auto;padding:12px 24px">' + (defiStep===currentDefi.questions.length-1?'Terminer &#10024;':'Suivant &#8594;') + '</button>'
+    + '</div></div>';
+
+  document.getElementById('defiBtnNext').addEventListener('click', function() {
+    defiAnswers[defiStep] = document.getElementById('defiAns').value;
+    defiStep++; renderDefiStep();
+  });
+  if (defiStep > 0) {
+    document.getElementById('defiBtnBack').addEventListener('click', function() {
+      defiAnswers[defiStep] = document.getElementById('defiAns').value;
+      defiStep--; renderDefiStep();
+    });
+  }
+}
+
+// ── JOURNAL ───────────────────────────────────────────────
+function renderJournal() {
+  var el = document.getElementById('journalList');
+  el.innerHTML = journals.map(function(e) {
+    return '<div class="journal-entry"><div style="display:flex;justify-content:space-between;margin-bottom:7px"><span style="font-size:11px;color:var(--rose);font-weight:600">' + e.author + '</span><span style="font-size:10px;color:#d0b0b8">' + e.date + '</span></div><div style="font-family:Playfair Display,serif;font-style:italic;font-size:13px;line-height:1.5">"' + e.text + '"</div></div>';
+  }).join('');
+}
+
+document.getElementById('addJournalBtn').addEventListener('click', function() {
+  var inp = document.getElementById('journalInput');
+  if (!inp.value.trim()) return;
+  journals.unshift({ author: profile.prenom||'Vous', text: inp.value.trim(), date: 'Maintenant' });
+  inp.value = '';
+  renderJournal();
+});
+
+// ── PWA ───────────────────────────────────────────────────
+var deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); deferredPrompt = e; });
+document.getElementById('installBtn').addEventListener('click', function() {
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(function() { deferredPrompt = null; }); }
+  else if (/iPhone|iPad/.test(navigator.userAgent)) { alert('Sur iPhone :\n1. Bouton Partager\n2. Sur l\'écran d\'accueil\n3. Ajouter'); }
+  else { alert('Sur Android :\n1. Menu 3 points\n2. Ajouter à l\'écran d\'accueil'); }
+});
+
+// ── INIT ──────────────────────────────────────────────────
+window.addEventListener('load', function() { renderProfile(); renderJournal(); });
+</script>
+</body>
+</html>
