@@ -423,7 +423,7 @@ function showMyProfile() {
 function renderDiscover() {
   var el = document.getElementById('discoverList');
   el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:28px;margin-bottom:8px">&#128149;</div><div>Chargement...</div></div>';
-  supa.from('profiles').select('*').neq('device_id', getDeviceId()).limit(20).then(function(r) {
+  supa.from('profiles').select('*').limit(20).then(function(r) {
     var list = [];
     if (r.data) {
       list = r.data.filter(function(d) { return d.prenom; }).map(function(d) {
@@ -690,3 +690,4 @@ window.addEventListener('load', function() { renderProfile(); renderJournal(); }
 </script>
 </body>
 </html>
+
