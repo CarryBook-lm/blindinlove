@@ -8,7 +8,6 @@
 <meta name="theme-color" content="#e8456a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BlindDate">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 :root{--rose:#e8456a;--rose-pale:#fff0f4;--rose-mid:#ffd6e0;--pink-deep:#c0244a;--dark:#1a0a10;--muted:#a07080;}
@@ -219,10 +218,30 @@ body{font-family:'Outfit',sans-serif;background:var(--rose-pale);color:var(--dar
 
 <script>
 // ── SUPABASE ──────────────────────────────────────────────
-var supa = supabase.createClient(
-  'https://uzfxrcbhuwggtgjcjoee.supabase.co',
-  'sb_publishable_lyjfqak-JXxWElwObGYgbQ_fjsel3xp'
-);
+// Direct REST API - no library needed
+var SUPA_URL = 'https://uzfxrcbhuwggtgjcjoee.supabase.co';
+var SUPA_KEY = 'sb_publishable_lyjfqak-JXxWElwObGYgbQ_fjsel3xp';
+
+function supaFetch(path, method, body) {
+  return fetch(SUPA_URL + '/rest/v1/' + path, {
+    method: method || 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPA_KEY,
+      'Authorization': 'Bearer ' + SUPA_KEY,
+      'Prefer': method === 'POST' ? 'resolution=merge-duplicates' : ''
+    },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(function(r) {
+    if (r.status === 204) return { data: [], error: null };
+    return r.json().then(function(d) {
+      if (r.ok) return { data: d, error: null };
+      return { data: null, error: d };
+    });
+  }).catch(function(e) {
+    return { data: null, error: e.message };
+  });
+}
 
 function getDeviceId() {
   var id = localStorage.getItem('bd_did');
@@ -273,11 +292,11 @@ function loadProfile() { try { var s = localStorage.getItem('bd_p'); if (s) prof
 function saveProfile() {
   try { localStorage.setItem('bd_p', JSON.stringify(profile)); } catch(e) {}
   if (profile.prenom) {
-    supa.from('profiles').upsert({
-      device_id: getDeviceId(), prenom: profile.prenom, age: profile.age, city: profile.city,
-      bio: profile.bio, seeking: profile.seeking, tags: JSON.stringify(profile.tags || []),
-      verified: profile.verified ? 1 : 0, gender: profile.gender, updated_at: new Date().toISOString()
-    }, { onConflict: 'device_id' });
+    supaFetch('profiles?on_conflict=device_id', 'POST', [{
+      device_id: getDeviceId(), prenom: profile.prenom, age: profile.age||'', city: profile.city||'',
+      bio: profile.bio||'', seeking: profile.seeking||'', tags: JSON.stringify(profile.tags||[]),
+      verified: profile.verified ? 1 : 0, gender: profile.gender||'', updated_at: new Date().toISOString()
+    }]).then(function(r){ if(r.error) console.log('Save error:', JSON.stringify(r.error)); else console.log('Profile saved!'); });
   }
 }
 
@@ -423,9 +442,10 @@ function showMyProfile() {
 function renderDiscover() {
   var el = document.getElementById('discoverList');
   el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:28px;margin-bottom:8px">&#128149;</div><div>Chargement...</div></div>';
-  supa.from('profiles').select('*').limit(20).then(function(r) {
+  supaFetch('profiles?limit=20').then(function(r) {
     var list = [];
-    if (r.data) {
+    if (r.data && Array.isArray(r.data)) {
+      console.log('Profiles loaded:', r.data.length);
       list = r.data.filter(function(d) { return d.prenom; }).map(function(d) {
         var tags = [];
         try { tags = JSON.parse(d.tags || '[]'); } catch(e) {}
@@ -434,7 +454,8 @@ function renderDiscover() {
     }
     allProfiles = list.length > 0 ? list : getFakeProfiles();
     buildDiscoverList();
-  }).catch(function() {
+  }).catch(function(e) {
+    console.log('Load error:', e);
     allProfiles = getFakeProfiles();
     buildDiscoverList();
   });
@@ -567,7 +588,7 @@ function sendMessage() {
 
   // Send to Supabase
   if (chatProfile && chatProfile.id && !chatProfile.id.startsWith('fake')) {
-    supa.from('messages').insert({ from_id: getDeviceId(), to_id: chatProfile.id, text: txt, created_at: new Date().toISOString() });
+    supaFetch('messages', 'POST', [{ from_id: getDeviceId(), to_id: chatProfile.id, text: txt, created_at: new Date().toISOString() }]);
   }
 }
 
